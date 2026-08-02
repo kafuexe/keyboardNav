@@ -16,7 +16,8 @@ export type NavInput =
   | { type: "cursorDown" }
   | { type: "cursorUp" }
   | { type: "open" }
-  | { type: "pick"; pathIndex: number; key: string };
+  | { type: "pick"; pathIndex: number; key: string }
+  | { type: "jumpTo"; pathIndex: number };
 
 export type NavOutput = {
   state: NavState;
@@ -131,5 +132,8 @@ export function reduce(state: NavState, input: NavInput, tree: TreeNode): NavOut
       if (!entry) return { state };
       return selectEntry(parentPath, entry);
     }
+
+    case "jumpTo":
+      return { state: { path: state.path.slice(0, input.pathIndex), query: "", cursor: null } };
   }
 }
