@@ -6,6 +6,7 @@ import {
   entriesAt,
   filterByQuery,
   type NavInput,
+  type NavState,
   type TreeNode,
 } from "./treeNav";
 
@@ -25,15 +26,33 @@ export type UseTreeNavResult = {
   cursor: number | null;
   levels: Level[];
   pick: (pathIndex: number, key: string) => void;
+  jumpTo: (pathIndex: number) => void;
 };
 
 export type OnSelect = (path: string[], value: string) => void;
 
-export function useTreeNav(tree: TreeNode, onSelect: OnSelect): UseTreeNavResult {
+export type UseTreeNavOptions = {
+  /** When true, an active level with no cursor shows/acts as if cursor were 0. */
+  autoSelectFirstCursor?: boolean;
+};
+
+export function useTreeNav(
+  tree: TreeNode,
+  onSelect: OnSelect,
+  options: UseTreeNavOptions = {},
+): UseTreeNavResult {
   const [state, setState] = useState(initialState);
+  const { autoSelectFirstCursor = false } = options;
 
   const dispatchInput = (input: NavInput) => {
-    const out = reduce(state, input, tree);
+    let effectiveState: NavState = state;
+    if (input.type === "open" && autoSelectFirstCursor && state.cursor === null) {
+      const visible = filterByQuery(entriesAt(tree, state.path), state.query);
+      if (visible.length > 0) {
+        effectiveState = { ...state, cursor: 0 };
+      }
+    }
+    const out = reduce(effectiveState, input, tree);
     if (out.selectedLeaf) {
       onSelect(out.selectedLeaf.path, out.selectedLeaf.value);
     }
@@ -65,6 +84,11 @@ export function useTreeNav(tree: TreeNode, onSelect: OnSelect): UseTreeNavResult
     if (entries.length === 0) break;
     const isActive = i === state.path.length;
     const visible = isActive ? filterByQuery(entries, state.query) : entries;
+    const cursorIndex = isActive
+      ? state.cursor === null && autoSelectFirstCursor && visible.length > 0
+        ? 0
+        : state.cursor
+      : null;
     levels.push({
       pathIndex: i,
       parentKey: i === 0 ? undefined : state.path[i - 1],
@@ -72,7 +96,7 @@ export function useTreeNav(tree: TreeNode, onSelect: OnSelect): UseTreeNavResult
       query: isActive ? state.query : "",
       isActive,
       chosenKey: isActive ? undefined : state.path[i],
-      cursorIndex: isActive ? state.cursor : null,
+      cursorIndex,
     });
   }
 
@@ -80,5 +104,9 @@ export function useTreeNav(tree: TreeNode, onSelect: OnSelect): UseTreeNavResult
     dispatchInput({ type: "pick", pathIndex, key });
   };
 
-  return { path: state.path, query: state.query, cursor: state.cursor, levels, pick };
+  const jumpTo = (pathIndex: number) => {
+    dispatchInput({ type: "jumpTo", pathIndex });
+  };
+
+  return { path: state.path, query: state.query, cursor: state.cursor, levels, pick, jumpTo };
 }

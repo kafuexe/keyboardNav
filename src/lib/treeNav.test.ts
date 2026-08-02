@@ -254,3 +254,32 @@ describe("reduce — pick input", () => {
     expect(out.state).toEqual(initialState);
   });
 });
+
+describe("reduce — jumpTo", () => {
+  it("jumpTo(0) from a nested path returns root state", () => {
+    const out = reduce(
+      s({ path: ["modifiers", "primary"], cursor: 1 }),
+      { type: "jumpTo", pathIndex: 0 },
+      fixture,
+    );
+    expect(out.state).toEqual(initialState);
+  });
+
+  it("jumpTo(path.length) keeps the path but clears query and cursor", () => {
+    const out = reduce(
+      s({ path: ["modifiers", "primary"], query: "x", cursor: 2 }),
+      { type: "jumpTo", pathIndex: 2 },
+      fixture,
+    );
+    expect(out.state).toEqual(s({ path: ["modifiers", "primary"] }));
+  });
+
+  it("jumpTo mid-path truncates to that depth and clears query/cursor", () => {
+    const out = reduce(
+      s({ path: ["modifiers", "primary"], query: "sh", cursor: 3 }),
+      { type: "jumpTo", pathIndex: 1 },
+      fixture,
+    );
+    expect(out.state).toEqual(s({ path: ["modifiers"] }));
+  });
+});
