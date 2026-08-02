@@ -25,6 +25,15 @@ export function ResultsTabs({ results, activeId, onSelectTab, onCloseTab }: Resu
           return (
             <span
               key={r.id}
+              onAuxClick={(e) => {
+                if (e.button === 1) {
+                  e.preventDefault();
+                  onCloseTab(r.id);
+                }
+              }}
+              onMouseDown={(e) => {
+                if (e.button === 1) e.preventDefault();
+              }}
               className={cn(
                 "flex items-center gap-1 rounded px-2 py-1 text-xs transition-colors",
                 isActive

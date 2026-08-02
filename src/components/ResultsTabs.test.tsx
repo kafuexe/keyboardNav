@@ -64,4 +64,42 @@ describe("ResultsTabs", () => {
 
     expect(onCloseTab).toHaveBeenCalledWith("2");
   });
+
+  it("middle-clicking a tab calls onCloseTab with its id", () => {
+    const onCloseTab = vi.fn();
+    render(
+      <ResultsTabs
+        results={results}
+        activeId="2"
+        onSelectTab={vi.fn()}
+        onCloseTab={onCloseTab}
+      />,
+    );
+
+    fireEvent(
+      screen.getByText("uppercase"),
+      new MouseEvent("auxclick", { button: 1, bubbles: true, cancelable: true }),
+    );
+
+    expect(onCloseTab).toHaveBeenCalledWith("1");
+  });
+
+  it("right-clicking (auxclick with a non-middle button) does not close the tab", () => {
+    const onCloseTab = vi.fn();
+    render(
+      <ResultsTabs
+        results={results}
+        activeId="2"
+        onSelectTab={vi.fn()}
+        onCloseTab={onCloseTab}
+      />,
+    );
+
+    fireEvent(
+      screen.getByText("uppercase"),
+      new MouseEvent("auxclick", { button: 2, bubbles: true, cancelable: true }),
+    );
+
+    expect(onCloseTab).not.toHaveBeenCalled();
+  });
 });
